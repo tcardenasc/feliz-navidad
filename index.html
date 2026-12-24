@@ -1,0 +1,1819 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tomi deseándote Feliz Navidad</title>
+  <meta name="description" content="Generador de tarjetas festivas open source, estático y sin rastreadores. Personaliza tu deseo de Navidad, Año Nuevo o Cumpleaños." />
+
+  <!-- Open Graph / Compartir en WhatsApp y redes sociales
+       Nota para quienes hagan fork en GitHub Pages:
+       Reemplaza og:url por tu URL de GitHub Pages (ej. https://tu-usuario.github.io/tu-repo/)
+       y opcionalmente agrega una imagen og:image de 1200x630px alojada en tu repo. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="¡Tienes un deseo especial! ✨" />
+  <meta property="og:description" content="Toca para abrir las cortinas y descubrir tu tarjeta festiva personalizada." />
+  <meta property="og:url" content="https://tu-usuario.github.io/wish-generator/" />
+  <meta name="theme-color" content="#7f1d1d" />
+
+  <!-- Fuentes opcionales con fallback elegante al sistema si no hay conexión -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================================
+       VARIABLES DE TEMA (Fáciles de personalizar al hacer fork del repo)
+       ===================================================================== */
+    :root {
+      --bg-primary: #1a0b10;
+      --bg-secondary: #3b0a14;
+      --bg-accent: #0c261d;
+      --gold: #f5c96b;
+      --gold-bright: #ffe89e;
+      --gold-deep: #b88422;
+      --cream: #fffaf0;
+      --ink-dark: #2c1618;
+      --card-bg: rgba(255, 250, 240, 0.96);
+      --card-border: rgba(245, 201, 107, 0.78);
+      --panel-bg: rgba(18, 10, 14, 0.62);
+      --panel-border: rgba(245, 201, 107, 0.28);
+      --curtain-a: #7a0918;
+      --curtain-b: #b31227;
+      --curtain-c: #52040e;
+      --rail-bg: rgba(0, 0, 0, 0.24);
+      --btn-primary-bg: linear-gradient(135deg, #f5c96b 0%, #d4962a 100%);
+      --btn-primary-text: #2a1204;
+      --whatsapp-bg: #25d366;
+      --font-display: 'Mountains of Christmas', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body[data-theme="anonuevo"] {
+      --bg-primary: #090d24;
+      --bg-secondary: #151c47;
+      --bg-accent: #2c2008;
+      --gold: #f7d57e;
+      --gold-bright: #fff0b8;
+      --gold-deep: #b68a24;
+      --card-bg: rgba(250, 249, 255, 0.96);
+      --card-border: rgba(247, 213, 126, 0.85);
+      --panel-bg: rgba(9, 13, 36, 0.68);
+      --curtain-a: #121b4d;
+      --curtain-b: #25337d;
+      --curtain-c: #090e2b;
+      --ink-dark: #141736;
+    }
+
+    body[data-theme="cumple"] {
+      --bg-primary: #240c29;
+      --bg-secondary: #4e1545;
+      --bg-accent: #5e222e;
+      --gold: #ffd166;
+      --gold-bright: #fff1b8;
+      --gold-deep: #d4891c;
+      --card-bg: rgba(255, 248, 250, 0.97);
+      --card-border: rgba(255, 209, 102, 0.88);
+      --panel-bg: rgba(36, 12, 41, 0.66);
+      --curtain-a: #7d1953;
+      --curtain-b: #b82e69;
+      --curtain-c: #4d0d33;
+      --ink-dark: #33102b;
+    }
+
+    /* =====================================================================
+       RESET Y BASE
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      color: var(--cream);
+      background:
+        radial-gradient(circle at 18% 12%, var(--bg-secondary) 0%, transparent 55%),
+        radial-gradient(circle at 82% 84%, var(--bg-accent) 0%, transparent 58%),
+        linear-gradient(165deg, var(--bg-primary) 0%, var(--bg-secondary) 52%, var(--bg-primary) 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    /* Canvas de nieve / chispas y confeti */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* =====================================================================
+       CONTROLES FLOTANTES SUPERIORES DERECHOS
+       ===================================================================== */
+    .floating-controls {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      gap: 8px;
+      z-index: 90;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 201, 107, 0.45);
+      background: rgba(15, 10, 14, 0.68);
+      color: var(--gold-bright);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      transform: scale(1.06);
+      background: rgba(30, 18, 24, 0.85);
+      border-color: var(--gold-bright);
+    }
+
+    .icon-btn:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 2px;
+    }
+
+    /* =====================================================================
+       ETAPA 1: CORTINAS DE TERCIOPELO (REVEAL GATE)
+       ===================================================================== */
+    .curtain-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .curtain-stage.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .curtain-panel {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50.5%;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          var(--curtain-c) 0px,
+          var(--curtain-a) 18px,
+          var(--curtain-b) 38px,
+          var(--curtain-a) 58px,
+          var(--curtain-c) 76px
+        );
+      box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.55);
+      transition: transform 1.15s cubic-bezier(0.76, 0, 0.24, 1);
+      will-change: transform;
+    }
+
+    .curtain-left {
+      left: 0;
+      border-right: 4px solid var(--gold);
+      box-shadow:
+        inset -16px 0 36px rgba(0, 0, 0, 0.55),
+        4px 0 22px rgba(245, 201, 107, 0.3);
+    }
+
+    .curtain-right {
+      right: 0;
+      border-left: 4px solid var(--gold);
+      box-shadow:
+        inset 16px 0 36px rgba(0, 0, 0, 0.55),
+        -4px 0 22px rgba(245, 201, 107, 0.3);
+    }
+
+    .curtain-stage.is-open .curtain-left {
+      transform: translateX(-105%);
+    }
+
+    .curtain-stage.is-open .curtain-right {
+      transform: translateX(105%);
+    }
+
+    .curtain-overlay {
+      position: relative;
+      z-index: 4;
+      text-align: center;
+      padding: 24px 20px;
+      max-width: 440px;
+      width: 100%;
+      transition: opacity 0.45s ease, transform 0.5s ease;
+    }
+
+    .curtain-stage.is-open .curtain-overlay {
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+    }
+
+    .curtain-headline {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 8.2vw, 3.3rem);
+      line-height: 1.12;
+      color: var(--gold-bright);
+      text-shadow:
+        0 0 18px rgba(245, 201, 107, 0.72),
+        0 4px 12px rgba(0, 0, 0, 0.65);
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+
+    .bounce-arrow {
+      display: inline-block;
+      color: var(--gold-bright);
+      font-size: 2rem;
+      line-height: 1;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+      animation: arrowBounce 1.3s ease-in-out infinite;
+    }
+
+    @keyframes arrowBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(10px); }
+    }
+
+    .gift-trigger {
+      appearance: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      color: inherit;
+      padding: 10px;
+      border-radius: 24px;
+      transition: transform 0.25s ease;
+    }
+
+    .gift-trigger:hover {
+      transform: scale(1.05);
+    }
+
+    .gift-trigger:focus-visible {
+      outline: 3px solid var(--gold-bright);
+      outline-offset: 6px;
+    }
+
+    .gift-svg {
+      width: 126px;
+      height: 126px;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+      animation: gentleWiggle 2.8s ease-in-out infinite;
+    }
+
+    @keyframes gentleWiggle {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      25% { transform: rotate(-4deg) translateY(-3px); }
+      50% { transform: rotate(4deg) translateY(-5px); }
+      75% { transform: rotate(-2deg) translateY(-2px); }
+    }
+
+    .tap-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 34px;
+      border-radius: 999px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--btn-primary-text);
+      background: var(--btn-primary-bg);
+      border: 2px solid var(--gold-bright);
+      box-shadow:
+        0 0 28px rgba(245, 201, 107, 0.58),
+        0 10px 24px rgba(0, 0, 0, 0.45);
+      animation: pulseGlow 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 22px rgba(245, 201, 107, 0.5), 0 10px 24px rgba(0, 0, 0, 0.45); }
+      50% { box-shadow: 0 0 38px rgba(255, 232, 158, 0.88), 0 12px 28px rgba(0, 0, 0, 0.5); }
+    }
+
+    /* =====================================================================
+       ETAPA 2: TARJETA PRINCIPAL + RIELES LATERALES INFINITOS
+       ===================================================================== */
+    .side-rail {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 30px;
+      background: var(--rail-bg);
+      border-color: rgba(245, 201, 107, 0.2);
+      overflow: hidden;
+      z-index: 15;
+      pointer-events: none;
+      backdrop-filter: blur(2px);
+    }
+
+    .side-rail-left {
+      left: 0;
+      border-right: 1px solid rgba(245, 201, 107, 0.22);
+    }
+
+    .side-rail-right {
+      right: 0;
+      border-left: 1px solid rgba(245, 201, 107, 0.22);
+    }
+
+    .rail-track {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 12px 0;
+      font-size: 1.05rem;
+      line-height: 1;
+      animation: marqueeUp 18s linear infinite;
+    }
+
+    .side-rail-right .rail-track {
+      animation-name: marqueeDown;
+    }
+
+    @keyframes marqueeUp {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-50%); }
+    }
+
+    @keyframes marqueeDown {
+      0% { transform: translateY(-50%); }
+      100% { transform: translateY(0); }
+    }
+
+    @media (min-width: 640px) {
+      .side-rail { width: 42px; }
+      .rail-track { font-size: 1.35rem; gap: 24px; }
+    }
+
+    .main-wrapper {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 26px 40px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 640px) {
+      .main-wrapper {
+        padding: 36px 24px 52px;
+      }
+    }
+
+    /* Banner del remitente */
+    .hero-banner {
+      text-align: center;
+      margin-top: 8px;
+      width: 100%;
+    }
+
+    .sender-name {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 11vw, 4.4rem);
+      line-height: 1.02;
+      color: var(--gold-bright);
+      text-shadow:
+        0 0 22px rgba(245, 201, 107, 0.7),
+        0 4px 12px rgba(0, 0, 0, 0.55);
+      animation: softFloat 3.6s ease-in-out infinite;
+      word-break: break-word;
+    }
+
+    @keyframes softFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .sender-subtitle {
+      margin-top: 6px;
+      font-size: clamp(1rem, 3.8vw, 1.2rem);
+      font-weight: 700;
+      color: var(--cream);
+      letter-spacing: 0.015em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Ilustración SVG central */
+    .illustration-wrap {
+      width: 100%;
+      max-width: 240px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.45));
+    }
+
+    .illustration-wrap svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Animaciones SVG */
+    .anim-wave {
+      transform-origin: 68px 132px;
+      animation: santaWave 1.9s ease-in-out infinite;
+    }
+    @keyframes santaWave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-18deg); }
+    }
+
+    .anim-bob {
+      animation: pomBob 2.2s ease-in-out infinite;
+    }
+    @keyframes pomBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(4px); }
+    }
+
+    .anim-flame {
+      transform-origin: center bottom;
+      animation: flameFlicker 0.8s ease-in-out infinite alternate;
+    }
+    @keyframes flameFlicker {
+      0% { transform: scale(1) rotate(-3deg); opacity: 0.92; }
+      100% { transform: scale(1.12, 0.94) rotate(3deg); opacity: 1; }
+    }
+
+    .anim-spark {
+      animation: sparkPop 1.8s ease-in-out infinite;
+    }
+    @keyframes sparkPop {
+      0%, 100% { transform: scale(0.85); opacity: 0.65; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+
+    /* Tarjeta de cuenta regresiva */
+    .countdown-card {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(245, 201, 107, 0.35);
+      border-radius: 18px;
+      padding: 12px 14px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .countdown-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .countdown-box {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 8px 4px;
+    }
+
+    .countdown-value {
+      display: block;
+      font-size: clamp(1.25rem, 5vw, 1.55rem);
+      font-weight: 800;
+      color: var(--cream);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-unit {
+      display: block;
+      font-size: 0.68rem;
+      color: rgba(255, 250, 240, 0.78);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .countdown-today {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      padding: 4px 0;
+    }
+
+    /* Tarjeta principal del mensaje */
+    .wish-card {
+      position: relative;
+      width: 100%;
+      background: var(--card-bg);
+      color: var(--ink-dark);
+      border: 2px solid var(--card-border);
+      border-radius: 22px;
+      padding: 26px 20px;
+      text-align: center;
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.4),
+        inset 0 0 0 6px rgba(184, 132, 34, 0.14);
+    }
+
+    .corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid var(--gold-deep);
+      opacity: 0.75;
+    }
+    .corner-tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
+    .corner-tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
+    .corner-bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
+    .corner-br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
+
+    .wish-text {
+      font-size: clamp(1rem, 3.8vw, 1.12rem);
+      line-height: 1.62;
+      font-weight: 500;
+      margin-bottom: 18px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .wish-framed {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 6vw, 2rem);
+      color: var(--curtain-a);
+      padding: 6px 16px;
+      border-top: 1.5px solid rgba(184, 132, 34, 0.45);
+      border-bottom: 1.5px solid rgba(184, 132, 34, 0.45);
+      margin-bottom: 14px;
+    }
+
+    .wish-signature {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--ink-dark);
+      opacity: 0.9;
+    }
+
+    /* Panel de acciones y personalización */
+    .action-panel {
+      width: 100%;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 18px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .share-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 2px;
+    }
+
+    .btn-whatsapp {
+      background: var(--whatsapp-bg);
+      color: #052e16;
+      box-shadow: 0 6px 16px rgba(37, 211, 102, 0.25);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--cream);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      box-shadow: 0 6px 18px rgba(245, 201, 107, 0.28);
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 2px 0;
+    }
+
+    .form-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      text-align: center;
+    }
+
+    .wish-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(245, 201, 107, 0.35);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--cream);
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .input::placeholder, .textarea::placeholder {
+      color: rgba(255, 250, 240, 0.58);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--gold-bright);
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .select option {
+      color: #1f1f1f;
+      background: #ffffff;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 78px;
+    }
+
+    .toggle-advanced {
+      background: none;
+      border: none;
+      color: var(--gold-bright);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .advanced-fields {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .advanced-fields.is-open {
+      display: flex;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: rgba(255, 250, 240, 0.84);
+      margin-bottom: 4px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: rgba(255, 250, 240, 0.68);
+      padding-top: 4px;
+      line-height: 1.5;
+    }
+
+    /* Toast de notificación */
+    .toast {
+      position: fixed;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate(-50%, 16px);
+      background: rgba(18, 12, 16, 0.92);
+      color: var(--gold-bright);
+      border: 1px solid rgba(245, 201, 107, 0.55);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 120;
+      white-space: nowrap;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Respeto por preferencias de movimiento reducido */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .rail-track {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body data-theme="navidad">
+  <!-- Canvas de partículas (nieve/chispas y confeti dorado) -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Controles flotantes minimalistas -->
+  <div class="floating-controls" role="toolbar" aria-label="Controles rápidos">
+    <button type="button" id="btn-audio" class="icon-btn" aria-label="Silenciar o activar música" title="Música">
+      <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="icon-sound-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    <button type="button" id="btn-replay-top" class="icon-btn" aria-label="Ver cortinas de nuevo" title="Ver cortinas">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"></polyline>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ETAPA 1: CORTINAS DE REVELACIÓN -->
+  <section id="curtain-stage" class="curtain-stage" aria-label="Presentación de la tarjeta">
+    <div class="curtain-panel curtain-left" aria-hidden="true"></div>
+    <div class="curtain-panel curtain-right" aria-hidden="true"></div>
+
+    <div class="curtain-overlay">
+      <h1 id="curtain-headline" class="curtain-headline">Tomi deseándote Feliz Navidad</h1>
+      <div class="bounce-arrow" aria-hidden="true">↓</div>
+      <div>
+        <button type="button" id="btn-open-curtain" class="gift-trigger">
+          <!-- Caja de regalo SVG inline -->
+          <svg class="gift-svg" viewBox="0 0 140 140" aria-hidden="true">
+            <defs>
+              <linearGradient id="boxGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e11d48" />
+                <stop offset="100%" stop-color="#9f1239" />
+              </linearGradient>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fff0a6" />
+                <stop offset="50%" stop-color="#f5c96b" />
+                <stop offset="100%" stop-color="#b88422" />
+              </linearGradient>
+            </defs>
+            <!-- Sombra -->
+            <ellipse cx="70" cy="126" rx="44" ry="8" fill="rgba(0,0,0,0.38)" />
+            <!-- Lazo superior -->
+            <path d="M70 38 C52 14, 28 24, 42 40 C50 48, 62 44, 70 40 Z" fill="url(#goldGrad)" />
+            <path d="M70 38 C88 14, 112 24, 98 40 C90 48, 78 44, 70 40 Z" fill="url(#goldGrad)" />
+            <circle cx="70" cy="39" r="7" fill="#fff0a6" stroke="#b88422" stroke-width="2" />
+            <!-- Cuerpo -->
+            <rect x="26" y="54" width="88" height="68" rx="8" fill="url(#boxGrad)" stroke="#7f1d1d" stroke-width="2" />
+            <!-- Tapa -->
+            <rect x="20" y="38" width="100" height="22" rx="6" fill="#be123c" stroke="#7f1d1d" stroke-width="2" />
+            <!-- Cinta vertical -->
+            <rect x="61" y="38" width="18" height="84" fill="url(#goldGrad)" />
+            <!-- Cinta horizontal -->
+            <rect x="26" y="80" width="88" height="14" fill="url(#goldGrad)" />
+            <!-- Destellos -->
+            <circle cx="22" cy="24" r="3" fill="#fff0a6" class="anim-spark" />
+            <circle cx="118" cy="28" r="3.5" fill="#fff0a6" class="anim-spark" />
+            <circle cx="122" cy="84" r="2.5" fill="#fff0a6" class="anim-spark" />
+          </svg>
+          <span id="tap-label" class="tap-btn">Toca esto</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIELES LATERALES INFINITOS -->
+  <aside class="side-rail side-rail-left" aria-hidden="true">
+    <div id="rail-left" class="rail-track"></div>
+  </aside>
+  <aside class="side-rail side-rail-right" aria-hidden="true">
+    <div id="rail-right" class="rail-track"></div>
+  </aside>
+
+  <!-- ETAPA 2: TARJETA PRINCIPAL -->
+  <main class="main-wrapper">
+    <header class="hero-banner">
+      <div id="sender-name" class="sender-name">Tomi</div>
+      <p id="sender-subtitle" class="sender-subtitle">te desea una ¡Feliz Navidad!</p>
+    </header>
+
+    <!-- Ilustración SVG inline según tema -->
+    <div id="illustration-container" class="illustration-wrap" aria-hidden="true"></div>
+
+    <!-- Cuenta regresiva en tiempo real -->
+    <section id="countdown-card" class="countdown-card" aria-live="polite">
+      <div id="countdown-label" class="countdown-label">Faltan para Navidad</div>
+      <div id="countdown-grid" class="countdown-grid">
+        <div class="countdown-box">
+          <span id="cd-days" class="countdown-value">00</span>
+          <span id="cd-days-unit" class="countdown-unit">Días</span>
+        </div>
+        <div class="countdown-box">
+          <span id="cd-hours" class="countdown-value">00</span>
+          <span id="cd-hours-unit" class="countdown-unit">Horas</span>
+        </div>
+        <div class="countdown-box">
+          <span id="cd-mins" class="countdown-value">00</span>
+          <span id="cd-mins-unit" class="countdown-unit">Min</span>
+        </div>
+        <div class="countdown-box">
+          <span id="cd-secs" class="countdown-value">00</span>
+          <span id="cd-secs-unit" class="countdown-unit">Seg</span>
+        </div>
+      </div>
+      <div id="countdown-today" class="countdown-today" style="display:none;"></div>
+    </section>
+
+    <!-- Tarjeta principal del deseo -->
+    <article class="wish-card">
+      <span class="corner corner-tl" aria-hidden="true"></span>
+      <span class="corner corner-tr" aria-hidden="true"></span>
+      <span class="corner corner-bl" aria-hidden="true"></span>
+      <span class="corner corner-br" aria-hidden="true"></span>
+
+      <p id="wish-text" class="wish-text"></p>
+      <div id="wish-framed" class="wish-framed"></div>
+      <p id="wish-signature" class="wish-signature"></p>
+    </article>
+
+    <!-- Panel de compartir y personalizar -->
+    <section class="action-panel" aria-label="Compartir y personalizar">
+      <div class="share-row">
+        <a id="btn-whatsapp" class="btn btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.75 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.75-2.12 1.01-2.41c.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.2-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.3.3-.13.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/>
+          </svg>
+          <span id="label-whatsapp">Compartir en WhatsApp</span>
+        </a>
+
+        <button type="button" id="btn-copy" class="btn btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="label-copy">Copiar enlace</span>
+        </button>
+
+        <button type="button" id="btn-native-share" class="btn btn-secondary" style="display:none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span id="label-share">Compartir</span>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <h2 id="form-title" class="form-title">Crea tu propia tarjeta</h2>
+      <form id="wish-form" class="wish-form">
+        <input
+          id="input-name"
+          class="input"
+          type="text"
+          maxlength="40"
+          placeholder="Escribe tu nombre..."
+          autocomplete="name"
+        />
+
+        <button type="button" id="btn-toggle-advanced" class="toggle-advanced" aria-expanded="false" aria-controls="advanced-fields">
+          <span id="advanced-arrow">▸</span>
+          <span id="label-advanced">Personalizar (tema, mensaje, idioma)</span>
+        </button>
+
+        <div id="advanced-fields" class="advanced-fields">
+          <div class="form-grid-2">
+            <div>
+              <label for="select-theme" id="label-theme" class="field-label">Tema</label>
+              <select id="select-theme" class="select">
+                <option value="navidad">Navidad</option>
+                <option value="anonuevo">Año Nuevo</option>
+                <option value="cumple">Cumpleaños</option>
+              </select>
+            </div>
+            <div>
+              <label for="select-lang" id="label-lang" class="field-label">Idioma</label>
+              <select id="select-lang" class="select">
+                <option value="es">Español</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="input-message" id="label-message" class="field-label">Mensaje personalizado (opcional)</label>
+            <textarea
+              id="input-message"
+              class="textarea"
+              maxlength="280"
+              placeholder="Escribe un mensaje especial (máx. 280 caracteres)..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="btn-generate" class="btn btn-primary">Generar y ver</button>
+          <button type="button" id="btn-replay-form" class="btn btn-secondary">Ver cortinas</button>
+        </div>
+      </form>
+    </section>
+
+    <footer id="footer-text" class="footer">
+      Versión Open Source · Licencia MIT · Sin anuncios ni rastreadores
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         1. CONFIGURACIÓN DE TEXTOS, TEMAS Y MELODÍAS (i18n ES / EN)
+         =================================================================== */
+      const DEFAULT_NAME = 'Tomi';
+      const VALID_THEMES = ['navidad', 'anonuevo', 'cumple'];
+      const VALID_LANGS = ['es', 'en'];
+
+      const RAIL_EMOJIS = {
+        navidad: ['🎄', '🎅', '🎁', '⭐', '❄️', '🔔', '🦌', '🕯️', '🍪', '🧦'],
+        anonuevo: ['🎆', '🥂', '✨', '🎉', '🕛', '🍾', '🌟', '🎊', '💫', '🥳'],
+        cumple: ['🎂', '🎈', '🎉', '🎁', '🧁', '✨', '🎊', '🥳', '🕯️', '💖']
+      };
+
+      const I18N = {
+        es: {
+          tapLabel: 'Toca esto',
+          whatsappBtn: 'Compartir en WhatsApp',
+          copyBtn: 'Copiar enlace',
+          shareBtn: 'Compartir',
+          copiedToast: '¡Enlace copiado al portapapeles!',
+          copyErrorToast: 'No se pudo copiar el enlace',
+          updatedToast: '¡Tarjeta actualizada!',
+          formTitle: 'Crea tu propia tarjeta',
+          namePlaceholder: 'Escribe tu nombre...',
+          advancedToggle: 'Personalizar (tema, mensaje, idioma)',
+          themeLabel: 'Tema',
+          langLabel: 'Idioma',
+          messageLabel: 'Mensaje personalizado (opcional)',
+          messagePlaceholder: 'Escribe un mensaje especial (máx. 280 caracteres)...',
+          generateBtn: 'Generar y ver',
+          replayBtn: 'Ver cortinas',
+          footer: 'Versión Open Source · Licencia MIT · Sin anuncios ni rastreadores',
+          units: { d: 'Días', h: 'Horas', m: 'Min', s: 'Seg' },
+          themes: {
+            navidad: {
+              label: 'Navidad',
+              docTitle: (n) => `${n} deseándote Feliz Navidad`,
+              curtainHeadline: (n) => `${n} deseándote Feliz Navidad`,
+              subtitle: 'te desea una ¡Feliz Navidad!',
+              defaultMessage: 'Que la temporada navideña traiga solo felicidad y alegría para ti y tu hermosa familia hoy, mañana y siempre.',
+              framed: '🎅 Feliz Navidad 🎅',
+              countdownLabel: 'Faltan para Navidad',
+              countdownToday: '¡Es hoy! ¡Feliz Navidad! 🎄',
+              whatsappText: (n, url) => `🎄 ${n} te envió un deseo especial de Navidad ✨\nÁbrelo aquí: ${url}`
+            },
+            anonuevo: {
+              label: 'Año Nuevo',
+              docTitle: (n) => `${n} deseándote Feliz Año Nuevo`,
+              curtainHeadline: (n) => `${n} deseándote Feliz Año Nuevo`,
+              subtitle: 'te desea un ¡Feliz Año Nuevo!',
+              defaultMessage: 'Que este nuevo año llegue lleno de salud, nuevos sueños, momentos inolvidables y mucha alegría junto a quienes más quieres.',
+              framed: '🥂 ¡Feliz Año Nuevo! 🎆',
+              countdownLabel: 'Faltan para Año Nuevo',
+              countdownToday: '¡Es hoy! ¡Feliz Año Nuevo! 🎆',
+              whatsappText: (n, url) => `🎆 ${n} te envió un deseo especial de Año Nuevo 🥂\nÁbrelo aquí: ${url}`
+            },
+            cumple: {
+              label: 'Cumpleaños',
+              docTitle: (n) => `${n} te desea ¡Feliz Cumpleaños!`,
+              curtainHeadline: (n) => `${n} te desea ¡Feliz Cumpleaños!`,
+              subtitle: 'te desea un ¡muy Feliz Cumpleaños!',
+              defaultMessage: 'Que tu día esté lleno de risas, sorpresas bonitas y todo el cariño que mereces. ¡Que se cumplan todos tus deseos!',
+              framed: '🎂 ¡Feliz Cumpleaños! 🎉',
+              countdownToday: '¡Hoy celebramos tu día! 🎂🎉',
+              whatsappText: (n, url) => `🎂 ${n} te envió una tarjeta de Feliz Cumpleaños 🎉\nÁbrela aquí: ${url}`
+            }
+          }
+        },
+        en: {
+          tapLabel: 'Tap this',
+          whatsappBtn: 'Share on WhatsApp',
+          copyBtn: 'Copy link',
+          shareBtn: 'Share',
+          copiedToast: 'Link copied to clipboard!',
+          copyErrorToast: 'Could not copy link',
+          updatedToast: 'Card updated!',
+          formTitle: 'Create your own card',
+          namePlaceholder: 'Enter your name...',
+          advancedToggle: 'Customize (theme, message, language)',
+          themeLabel: 'Theme',
+          langLabel: 'Language',
+          messageLabel: 'Custom message (optional)',
+          messagePlaceholder: 'Write a special message (max 280 chars)...',
+          generateBtn: 'Generate & preview',
+          replayBtn: 'Replay curtains',
+          footer: 'Open Source Edition · MIT License · No ads or trackers',
+          units: { d: 'Days', h: 'Hours', m: 'Min', s: 'Sec' },
+          themes: {
+            navidad: {
+              label: 'Christmas',
+              docTitle: (n) => `${n} wishing you Merry Christmas`,
+              curtainHeadline: (n) => `${n} wishing you Merry Christmas`,
+              subtitle: 'wishes you a Merry Christmas!',
+              defaultMessage: 'May the holiday season bring only happiness and joy to you and your wonderful family today, tomorrow, and always.',
+              framed: '🎅 Merry Christmas 🎅',
+              countdownLabel: 'Countdown to Christmas',
+              countdownToday: 'It’s today! Merry Christmas! 🎄',
+              whatsappText: (n, url) => `🎄 ${n} sent you a special Christmas wish ✨\nOpen it here: ${url}`
+            },
+            anonuevo: {
+              label: 'New Year',
+              docTitle: (n) => `${n} wishing you Happy New Year`,
+              curtainHeadline: (n) => `${n} wishing you Happy New Year`,
+              subtitle: 'wishes you a Happy New Year!',
+              defaultMessage: 'May the coming year bring good health, new adventures, unforgettable memories, and endless joy to you and your loved ones.',
+              framed: '🥂 Happy New Year! 🎆',
+              countdownLabel: 'Countdown to New Year',
+              countdownToday: 'It’s today! Happy New Year! 🎆',
+              whatsappText: (n, url) => `🎆 ${n} sent you a special New Year wish 🥂\nOpen it here: ${url}`
+            },
+            cumple: {
+              label: 'Birthday',
+              docTitle: (n) => `${n} wishes you Happy Birthday!`,
+              curtainHeadline: (n) => `${n} wishes you Happy Birthday!`,
+              subtitle: 'wishes you a very Happy Birthday!',
+              defaultMessage: 'Wishing you a day filled with laughter, wonderful surprises, and all the love you deserve. May all your wishes come true!',
+              framed: '🎂 Happy Birthday! 🎉',
+              countdownToday: 'Celebrating you today! 🎂🎉',
+              whatsappText: (n, url) => `🎂 ${n} sent you a Happy Birthday card 🎉\nOpen it here: ${url}`
+            }
+          }
+        }
+      };
+
+      /* ===================================================================
+         2. ESTADO GLOBAL Y LECTURA SEGURA DE PARÁMETROS URL (XSS-SAFE)
+         =================================================================== */
+      const state = {
+        name: DEFAULT_NAME,
+        message: '',
+        theme: 'navidad',
+        lang: 'es',
+        skip: false,
+        curtainOpened: false
+      };
+
+      function sanitizeText(str, maxLen) {
+        if (typeof str !== 'string') return '';
+        return str.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen);
+      }
+
+      function readUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        const rawName = sanitizeText(params.get('n') || '', 40);
+        const rawMsg = sanitizeText(params.get('m') || '', 280);
+        const rawTheme = (params.get('t') || 'navidad').toLowerCase();
+        const rawLang = (params.get('lang') || 'es').toLowerCase();
+
+        state.name = rawName || DEFAULT_NAME;
+        state.message = rawMsg;
+        state.theme = VALID_THEMES.includes(rawTheme) ? rawTheme : 'navidad';
+        state.lang = VALID_LANGS.includes(rawLang) ? rawLang : 'es';
+        state.skip = params.get('skip') === '1';
+      }
+
+      /* ===================================================================
+         3. REFERENCIAS AL DOM
+         =================================================================== */
+      const el = {
+        curtainStage: document.getElementById('curtain-stage'),
+        curtainHeadline: document.getElementById('curtain-headline'),
+        btnOpenCurtain: document.getElementById('btn-open-curtain'),
+        tapLabel: document.getElementById('tap-label'),
+        railLeft: document.getElementById('rail-left'),
+        railRight: document.getElementById('rail-right'),
+        senderName: document.getElementById('sender-name'),
+        senderSubtitle: document.getElementById('sender-subtitle'),
+        illustration: document.getElementById('illustration-container'),
+        countdownCard: document.getElementById('countdown-card'),
+        countdownLabel: document.getElementById('countdown-label'),
+        countdownGrid: document.getElementById('countdown-grid'),
+        countdownToday: document.getElementById('countdown-today'),
+        cdDays: document.getElementById('cd-days'),
+        cdHours: document.getElementById('cd-hours'),
+        cdMins: document.getElementById('cd-mins'),
+        cdSecs: document.getElementById('cd-secs'),
+        cdDaysUnit: document.getElementById('cd-days-unit'),
+        cdHoursUnit: document.getElementById('cd-hours-unit'),
+        cdMinsUnit: document.getElementById('cd-mins-unit'),
+        cdSecsUnit: document.getElementById('cd-secs-unit'),
+        wishText: document.getElementById('wish-text'),
+        wishFramed: document.getElementById('wish-framed'),
+        wishSignature: document.getElementById('wish-signature'),
+        btnWhatsapp: document.getElementById('btn-whatsapp'),
+        labelWhatsapp: document.getElementById('label-whatsapp'),
+        btnCopy: document.getElementById('btn-copy'),
+        labelCopy: document.getElementById('label-copy'),
+        btnNativeShare: document.getElementById('btn-native-share'),
+        labelShare: document.getElementById('label-share'),
+        formTitle: document.getElementById('form-title'),
+        wishForm: document.getElementById('wish-form'),
+        inputName: document.getElementById('input-name'),
+        btnToggleAdvanced: document.getElementById('btn-toggle-advanced'),
+        advancedArrow: document.getElementById('advanced-arrow'),
+        advancedFields: document.getElementById('advanced-fields'),
+        labelAdvanced: document.getElementById('label-advanced'),
+        labelTheme: document.getElementById('label-theme'),
+        labelLang: document.getElementById('label-lang'),
+        labelMessage: document.getElementById('label-message'),
+        selectTheme: document.getElementById('select-theme'),
+        selectLang: document.getElementById('select-lang'),
+        inputMessage: document.getElementById('input-message'),
+        btnGenerate: document.getElementById('btn-generate'),
+        btnReplayForm: document.getElementById('btn-replay-form'),
+        btnReplayTop: document.getElementById('btn-replay-top'),
+        btnAudio: document.getElementById('btn-audio'),
+        iconSoundOn: document.getElementById('icon-sound-on'),
+        iconSoundOff: document.getElementById('icon-sound-off'),
+        footerText: document.getElementById('footer-text'),
+        toast: document.getElementById('toast'),
+        canvas: document.getElementById('fx-canvas')
+      };
+
+      /* ===================================================================
+         4. ILUSTRACIONES SVG INLINE (100% LOCALES, CERO IMÁGENES EXTERNAS)
+         =================================================================== */
+      const ILLUSTRATIONS = {
+        navidad: `
+          <svg viewBox="0 0 220 220" role="img" aria-label="Santa Claus">
+            <ellipse cx="110" cy="196" rx="64" ry="12" fill="rgba(0,0,0,0.28)" />
+            <!-- Saco de regalos -->
+            <ellipse cx="158" cy="158" rx="30" ry="34" fill="#92400e" stroke="#451a03" stroke-width="2.5" />
+            <rect x="148" y="122" width="20" height="12" rx="4" fill="#f5c96b" />
+            <!-- Brazo que saluda -->
+            <g class="anim-wave">
+              <path d="M72 134 C50 120, 42 98, 48 86" fill="none" stroke="#c81e1e" stroke-width="22" stroke-linecap="round" />
+              <circle cx="48" cy="84" r="12" fill="#f8fafc" />
+            </g>
+            <!-- Cuerpo -->
+            <ellipse cx="110" cy="156" rx="52" ry="44" fill="#c81e1e" />
+            <rect x="60" y="150" width="100" height="14" rx="4" fill="#1f2937" />
+            <rect x="98" y="146" width="24" height="22" rx="4" fill="none" stroke="#f5c96b" stroke-width="4.5" />
+            <!-- Bufanda -->
+            <path d="M78 126 Q110 142 142 126" fill="none" stroke="#16a34a" stroke-width="11" stroke-linecap="round" />
+            <path d="M126 130 L132 158" stroke="#16a34a" stroke-width="10" stroke-linecap="round" />
+            <!-- Cabeza -->
+            <circle cx="110" cy="96" r="34" fill="#fed7aa" />
+            <!-- Barba -->
+            <path d="M78 98 C76 132, 92 148, 110 150 C128 148, 144 132, 142 98 C134 114, 122 114, 110 112 C98 114, 86 114, 78 98 Z" fill="#ffffff" />
+            <!-- Ojos y nariz -->
+            <circle cx="98" cy="90" r="4" fill="#1f2937" />
+            <circle cx="122" cy="90" r="4" fill="#1f2937" />
+            <circle cx="99.5" cy="88.5" r="1.4" fill="#ffffff" />
+            <circle cx="123.5" cy="88.5" r="1.4" fill="#ffffff" />
+            <circle cx="88" cy="100" r="6" fill="#fda4af" opacity="0.65" />
+            <circle cx="132" cy="100" r="6" fill="#fda4af" opacity="0.65" />
+            <circle cx="110" cy="99" r="6.5" fill="#fb7185" />
+            <!-- Gorro -->
+            <path d="M74 74 C78 36, 126 24, 154 58 L142 74 Z" fill="#c81e1e" />
+            <rect x="70" y="68" width="80" height="16" rx="8" fill="#ffffff" />
+            <g class="anim-bob">
+              <circle cx="158" cy="60" r="12" fill="#ffffff" />
+            </g>
+          </svg>
+        `,
+        anonuevo: `
+          <svg viewBox="0 0 220 220" role="img" aria-label="Copas brindando y fuegos artificiales">
+            <!-- Fuegos artificiales -->
+            <g class="anim-spark" stroke="#ffe89e" stroke-width="3" stroke-linecap="round">
+              <line x1="110" y1="20" x2="110" y2="42" />
+              <line x1="110" y1="20" x2="110" y2="6" />
+              <line x1="88" y1="36" x2="74" y2="24" />
+              <line x1="132" y1="36" x2="146" y2="24" />
+              <line x1="84" y1="54" x2="66" y2="54" />
+              <line x1="136" y1="54" x2="154" y2="54" />
+            </g>
+            <circle cx="54" cy="78" r="4" fill="#f5c96b" class="anim-spark" />
+            <circle cx="168" cy="72" r="4.5" fill="#fff0b8" class="anim-spark" />
+            <circle cx="110" cy="68" r="5" fill="#fde047" class="anim-spark" />
+            <!-- Copa izquierda -->
+            <g transform="rotate(-14 82 140)">
+              <path d="M62 72 L100 72 L94 128 C93 138, 70 138, 68 128 Z" fill="rgba(255,255,255,0.28)" stroke="#ffe89e" stroke-width="2.5" />
+              <path d="M66 96 L96 96 L93 127 C92 135, 71 135, 69 127 Z" fill="#f7d57e" opacity="0.9" />
+              <line x1="81" y1="136" x2="81" y2="188" stroke="#ffe89e" stroke-width="4" stroke-linecap="round" />
+              <ellipse cx="81" cy="190" rx="22" ry="5" fill="#ffe89e" />
+            </g>
+            <!-- Copa derecha -->
+            <g transform="rotate(14 138 140)">
+              <path d="M120 72 L158 72 L152 128 C151 138, 128 138, 126 128 Z" fill="rgba(255,255,255,0.28)" stroke="#ffe89e" stroke-width="2.5" />
+              <path d="M124 96 L154 96 L151 127 C150 135, 129 135, 127 127 Z" fill="#f7d57e" opacity="0.9" />
+              <line x1="139" y1="136" x2="139" y2="188" stroke="#ffe89e" stroke-width="4" stroke-linecap="round" />
+              <ellipse cx="139" cy="190" rx="22" ry="5" fill="#ffe89e" />
+            </g>
+          </svg>
+        `,
+        cumple: `
+          <svg viewBox="0 0 220 220" role="img" aria-label="Pastel de cumpleaños">
+            <ellipse cx="110" cy="192" rx="76" ry="12" fill="rgba(0,0,0,0.28)" />
+            <!-- Plato -->
+            <ellipse cx="110" cy="184" rx="72" ry="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+            <!-- Piso inferior -->
+            <rect x="46" y="130" width="128" height="52" rx="12" fill="#f472b6" />
+            <path d="M46 142 Q62 158 78 142 T110 142 T142 142 T174 142 L174 130 Q174 122 162 122 L58 122 Q46 122 46 130 Z" fill="#fff1f2" />
+            <!-- Piso superior -->
+            <rect x="68" y="88" width="84" height="44" rx="10" fill="#fb7185" />
+            <path d="M68 98 Q82 112 96 98 T124 98 T152 98 L152 88 Q152 82 144 82 L76 82 Q68 82 68 88 Z" fill="#fde68a" />
+            <!-- Velas -->
+            <rect x="86" y="54" width="8" height="30" rx="3" fill="#60a5fa" />
+            <rect x="106" y="48" width="8" height="36" rx="3" fill="#34d399" />
+            <rect x="126" y="54" width="8" height="30" rx="3" fill="#c084fc" />
+            <!-- Llamas animadas -->
+            <path d="M90 36 C96 44, 96 52, 90 54 C84 52, 84 44, 90 36 Z" fill="#fde047" class="anim-flame" />
+            <path d="M110 28 C117 38, 117 46, 110 48 C103 46, 103 38, 110 28 Z" fill="#fde047" class="anim-flame" />
+            <path d="M130 36 C136 44, 136 52, 130 54 C124 52, 124 44, 130 36 Z" fill="#fde047" class="anim-flame" />
+            <!-- Chispas -->
+            <circle cx="52" cy="70" r="3.5" fill="#ffd166" class="anim-spark" />
+            <circle cx="170" cy="74" r="4" fill="#fde047" class="anim-spark" />
+            <circle cx="152" cy="40" r="3" fill="#f472b6" class="anim-spark" />
+          </svg>
+        `
+      };
+
+      /* ===================================================================
+         5. AUDIO SINTETIZADO CON WEB AUDIO API (CERO ARCHIVOS EXTERNOS)
+         =================================================================== */
+      let audioCtx = null;
+      let isMuted = false;
+
+      const MELODIES = {
+        navidad: [
+          [659.25, 0.22], [659.25, 0.22], [659.25, 0.42],
+          [659.25, 0.22], [659.25, 0.22], [659.25, 0.42],
+          [659.25, 0.22], [783.99, 0.22], [523.25, 0.3], [587.33, 0.16], [659.25, 0.56]
+        ],
+        anonuevo: [
+          [392.00, 0.28], [523.25, 0.42], [523.25, 0.2], [523.25, 0.28],
+          [659.25, 0.36], [587.33, 0.28], [523.25, 0.2], [587.33, 0.44], [659.25, 0.52]
+        ],
+        cumple: [
+          [392.00, 0.2], [392.00, 0.16], [440.00, 0.34],
+          [392.00, 0.34], [523.25, 0.34], [493.88, 0.56]
+        ]
+      };
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playChimeMelody() {
+        if (isMuted) return;
+        try {
+          ensureAudioCtx();
+          if (!audioCtx) return;
+
+          const notes = MELODIES[state.theme] || MELODIES.navidad;
+          let t = audioCtx.currentTime + 0.05;
+
+          notes.forEach(([freq, dur]) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.11, t + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.04);
+
+            t += dur * 0.92;
+          });
+        } catch (err) {
+          // Falla silenciosa si el navegador bloquea el audio
+        }
+      }
+
+      function updateAudioIcon() {
+        el.iconSoundOn.style.display = isMuted ? 'none' : 'block';
+        el.iconSoundOff.style.display = isMuted ? 'block' : 'none';
+      }
+
+      /* ===================================================================
+         6. CANVAS: NIEVE SUAVE Y CONFETI DORADO
+         =================================================================== */
+      const ctx = el.canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let snowflakes = [];
+      let confetti = [];
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        el.canvas.width = Math.floor(width * dpr);
+        el.canvas.height = Math.floor(height * dpr);
+        el.canvas.style.width = `${width}px`;
+        el.canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initSnow() {
+        snowflakes = [];
+        const count = Math.min(55, Math.max(24, Math.floor(window.innerWidth / 24)));
+        for (let i = 0; i < count; i++) {
+          snowflakes.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            r: Math.random() * 2.4 + 1.1,
+            vy: Math.random() * 0.8 + 0.35,
+            vx: Math.random() * 0.5 - 0.25,
+            alpha: Math.random() * 0.55 + 0.28
+          });
+        }
+      }
+
+      function launchConfetti(burstCount = 70) {
+        if (prefersReducedMotion) return;
+        const colors = ['#ffe89e', '#f5c96b', '#ffffff', '#fb7185', '#34d399', '#60a5fa'];
+        const originX = width * 0.5;
+        const originY = height * 0.38;
+
+        for (let i = 0; i < burstCount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 7 + 2.5;
+          confetti.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.5,
+            size: Math.random() * 6 + 3.5,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI,
+            vRot: (Math.random() - 0.5) * 0.22,
+            life: 1
+          });
+        }
+      }
+
+      function animateCanvas() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Nieve / chispas
+        const isSparkTheme = state.theme !== 'navidad';
+        for (let i = 0; i < snowflakes.length; i++) {
+          const f = snowflakes[i];
+          if (!prefersReducedMotion) {
+            f.y += f.vy;
+            f.x += f.vx;
+            if (f.y > height + 6) {
+              f.y = -6;
+              f.x = Math.random() * width;
+            }
+            if (f.x > width + 6) f.x = -6;
+            if (f.x < -6) f.x = width + 6;
+          }
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = isSparkTheme
+            ? `rgba(255, 232, 158, ${f.alpha})`
+            : `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+        }
+
+        // Confeti
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.vy += 0.14;
+          c.vx *= 0.99;
+          c.rot += c.vRot;
+          c.life -= 0.012;
+
+          if (c.life <= 0 || c.y > height + 20) {
+            confetti.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, c.life);
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(animateCanvas);
+      }
+
+      /* ===================================================================
+         7. RENDERIZADO SEGURO (textContent para datos de usuario)
+         =================================================================== */
+      function buildRail(container, emojis) {
+        const list = emojis.concat(emojis);
+        container.textContent = '';
+        list.forEach((emoji) => {
+          const span = document.createElement('span');
+          span.textContent = emoji;
+          container.appendChild(span);
+        });
+      }
+
+      function renderUI() {
+        const langPack = I18N[state.lang] || I18N.es;
+        const themePack = langPack.themes[state.theme] || langPack.themes.navidad;
+
+        document.documentElement.lang = state.lang;
+        document.body.setAttribute('data-theme', state.theme);
+        document.title = themePack.docTitle(state.name);
+
+        // Cortinas
+        el.curtainHeadline.textContent = themePack.curtainHeadline(state.name);
+        el.tapLabel.textContent = langPack.tapLabel;
+
+        // Rieles
+        const emojis = RAIL_EMOJIS[state.theme] || RAIL_EMOJIS.navidad;
+        buildRail(el.railLeft, emojis);
+        buildRail(el.railRight, emojis);
+
+        // Banner y SVG
+        el.senderName.textContent = state.name;
+        el.senderSubtitle.textContent = themePack.subtitle;
+        el.illustration.innerHTML = ILLUSTRATIONS[state.theme] || ILLUSTRATIONS.navidad;
+
+        // Tarjeta del deseo (uso estricto de textContent para prevenir XSS)
+        el.wishText.textContent = state.message || themePack.defaultMessage;
+        el.wishFramed.textContent = themePack.framed;
+        el.wishSignature.textContent = `— ${state.name}`;
+
+        // Etiquetas de cuenta regresiva
+        el.cdDaysUnit.textContent = langPack.units.d;
+        el.cdHoursUnit.textContent = langPack.units.h;
+        el.cdMinsUnit.textContent = langPack.units.m;
+        el.cdSecsUnit.textContent = langPack.units.s;
+
+        // Botones y formulario
+        el.labelWhatsapp.textContent = langPack.whatsappBtn;
+        el.labelCopy.textContent = langPack.copyBtn;
+        el.labelShare.textContent = langPack.shareBtn;
+        el.formTitle.textContent = langPack.formTitle;
+        el.inputName.placeholder = langPack.namePlaceholder;
+        el.labelAdvanced.textContent = langPack.advancedToggle;
+        el.labelTheme.textContent = langPack.themeLabel;
+        el.labelLang.textContent = langPack.langLabel;
+        el.labelMessage.textContent = langPack.messageLabel;
+        el.inputMessage.placeholder = langPack.messagePlaceholder;
+        el.btnGenerate.textContent = langPack.generateBtn;
+        el.btnReplayForm.textContent = langPack.replayBtn;
+        el.footerText.textContent = langPack.footer;
+
+        // Sincronizar campos del formulario
+        el.inputName.value = state.name;
+        el.selectTheme.value = state.theme;
+        el.selectLang.value = state.lang;
+        el.inputMessage.value = state.message;
+
+        // Actualizar opciones de idioma en select-theme
+        el.selectTheme.options[0].textContent = langPack.themes.navidad.label;
+        el.selectTheme.options[1].textContent = langPack.themes.anonuevo.label;
+        el.selectTheme.options[2].textContent = langPack.themes.cumple.label;
+
+        // Enlace de WhatsApp
+        const shareUrl = window.location.href;
+        const waMsg = themePack.whatsappText(state.name, shareUrl);
+        el.btnWhatsapp.href = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+
+        // Web Share API (móviles compatibles)
+        if (navigator.share) {
+          el.btnNativeShare.style.display = 'inline-flex';
+        }
+
+        updateCountdown();
+      }
+
+      /* ===================================================================
+         8. CUENTA REGRESIVA EN TIEMPO REAL
+         =================================================================== */
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function updateCountdown() {
+        const langPack = I18N[state.lang] || I18N.es;
+        const themePack = langPack.themes[state.theme] || langPack.themes.navidad;
+        const now = new Date();
+        const year = now.getFullYear();
+
+        if (state.theme === 'cumple') {
+          el.countdownLabel.textContent = themePack.label;
+          el.countdownGrid.style.display = 'none';
+          el.countdownToday.style.display = 'block';
+          el.countdownToday.textContent = themePack.countdownToday;
+          return;
+        }
+
+        let isToday = false;
+        let target;
+
+        if (state.theme === 'navidad') {
+          isToday = now.getMonth() === 11 && now.getDate() === 25;
+          target = new Date(year, 11, 25, 0, 0, 0);
+          if (now > target && !isToday) {
+            target = new Date(year + 1, 11, 25, 0, 0, 0);
+          }
+        } else {
+          // Año Nuevo
+          isToday = now.getMonth() === 0 && now.getDate() === 1;
+          target = new Date(year + 1, 0, 1, 0, 0, 0);
+        }
+
+        el.countdownLabel.textContent = themePack.countdownLabel;
+
+        if (isToday) {
+          el.countdownGrid.style.display = 'none';
+          el.countdownToday.style.display = 'block';
+          el.countdownToday.textContent = themePack.countdownToday;
+          return;
+        }
+
+        el.countdownGrid.style.display = 'grid';
+        el.countdownToday.style.display = 'none';
+
+        const diffMs = Math.max(0, target.getTime() - now.getTime());
+        const totalSecs = Math.floor(diffMs / 1000);
+        const days = Math.floor(totalSecs / 86400);
+        const hours = Math.floor((totalSecs % 86400) / 3600);
+        const mins = Math.floor((totalSecs % 3600) / 60);
+        const secs = totalSecs % 60;
+
+        el.cdDays.textContent = pad2(days);
+        el.cdHours.textContent = pad2(hours);
+        el.cdMins.textContent = pad2(mins);
+        el.cdSecs.textContent = pad2(secs);
+      }
+
+      /* ===================================================================
+         9. UTILIDADES: TOAST, COPIAR ENLACE, CORTINAS, URL STATE
+         =================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('is-visible');
+        }, 2600);
+      }
+
+      function copyCurrentLink() {
+        const langPack = I18N[state.lang] || I18N.es;
+        const url = window.location.href;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(
+            () => showToast(langPack.copiedToast),
+            () => fallbackCopy(url, langPack)
+          );
+        } else {
+          fallbackCopy(url, langPack);
+        }
+      }
+
+      function fallbackCopy(text, langPack) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(langPack.copiedToast);
+        } catch (err) {
+          showToast(langPack.copyErrorToast);
+        }
+      }
+
+      function openCurtain() {
+        if (state.curtainOpened) return;
+        state.curtainOpened = true;
+        el.curtainStage.classList.add('is-open');
+        playChimeMelody();
+        launchConfetti(85);
+        setTimeout(() => {
+          el.curtainStage.classList.add('is-hidden');
+        }, 1200);
+      }
+
+      function replayCurtain() {
+        state.curtainOpened = false;
+        el.curtainStage.classList.remove('is-hidden');
+        // Forzar reflow antes de cerrar cortinas suavemente
+        void el.curtainStage.offsetWidth;
+        el.curtainStage.classList.remove('is-open');
+      }
+
+      function updateUrlFromState() {
+        const params = new URLSearchParams();
+        if (state.name && state.name !== DEFAULT_NAME) {
+          params.set('n', state.name);
+        } else {
+          params.set('n', state.name || DEFAULT_NAME);
+        }
+        if (state.theme !== 'navidad') params.set('t', state.theme);
+        if (state.lang !== 'es') params.set('lang', state.lang);
+        if (state.message) params.set('m', state.message);
+
+        const qs = params.toString();
+        const newUrl = `${window.location.pathname}${qs ? '?' + qs : ''}`;
+        window.history.replaceState(null, '', newUrl);
+      }
+
+      /* ===================================================================
+         10. EVENTOS
+         =================================================================== */
+      el.btnOpenCurtain.addEventListener('click', openCurtain);
+      el.btnReplayTop.addEventListener('click', replayCurtain);
+      el.btnReplayForm.addEventListener('click', replayCurtain);
+
+      el.btnAudio.addEventListener('click', () => {
+        isMuted = !isMuted;
+        updateAudioIcon();
+        if (!isMuted) playChimeMelody();
+      });
+
+      el.btnCopy.addEventListener('click', copyCurrentLink);
+
+      el.btnNativeShare.addEventListener('click', () => {
+        const langPack = I18N[state.lang] || I18N.es;
+        const themePack = langPack.themes[state.theme] || langPack.themes.navidad;
+        navigator.share({
+          title: themePack.docTitle(state.name),
+          text: themePack.defaultMessage,
+          url: window.location.href
+        }).catch(() => {});
+      });
+
+      el.btnToggleAdvanced.addEventListener('click', () => {
+        const isOpen = el.advancedFields.classList.toggle('is-open');
+        el.btnToggleAdvanced.setAttribute('aria-expanded', String(isOpen));
+        el.advancedArrow.textContent = isOpen ? '▾' : '▸';
+      });
+
+      el.wishForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.name = sanitizeText(el.inputName.value, 40) || DEFAULT_NAME;
+        state.theme = VALID_THEMES.includes(el.selectTheme.value) ? el.selectTheme.value : 'navidad';
+        state.lang = VALID_LANGS.includes(el.selectLang.value) ? el.selectLang.value : 'es';
+        state.message = sanitizeText(el.inputMessage.value, 280);
+
+        updateUrlFromState();
+        renderUI();
+        launchConfetti(65);
+        showToast((I18N[state.lang] || I18N.es).updatedToast);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      /* ===================================================================
+         11. INICIALIZACIÓN
+         =================================================================== */
+      readUrlParams();
+      resizeCanvas();
+      initSnow();
+      renderUI();
+      animateCanvas();
+      setInterval(updateCountdown, 1000);
+
+      if (state.skip) {
+        state.curtainOpened = true;
+        el.curtainStage.classList.add('is-open', 'is-hidden');
+      }
+    })();
+  </script>
+</body>
+</html>
+```
